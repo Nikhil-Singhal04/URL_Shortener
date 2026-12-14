@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: grid;
+            place-items: center;
+            padding: 1.5rem;
+        }
+        .card {
+            width: 100%;
+            max-width: 560px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+        }
+        h1 {
+            margin: 0 0 0.4rem;
+            font-size: 1.65rem;
+        }
+        .subtitle {
+            margin: 0 0 1.5rem;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        input {
+            width: 100%;
+            padding: 0.7rem 0.85rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #0f172a;
+            color: var(--text);
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+        }
+        input:focus {
+            outline: 2px solid var(--primary);
+            border-color: transparent;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+        }
+        @media (max-width: 520px) {
+            .row { grid-template-columns: 1fr; }
+        }
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            background: var(--primary);
+            color: #fff;
+            transition: background 0.15s ease;
+        }
+        button:hover { background: var(--primary-hover); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .submit-btn { width: 100%; margin-top: 0.25rem; }
+        .result, .error-box {
+            margin-top: 1.25rem;
+            padding: 1rem;
+            border-radius: 10px;
+            display: none;
+        }
+        .result {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        .error-box {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fecaca;
+            font-size: 0.92rem;
+        }
+        .short-url-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-top: 0.45rem;
+        }
+        .short-url-row a {
+            flex: 1;
+            color: #6ee7b7;
+            font-weight: 600;
+            word-break: break-all;
+            text-decoration: none;
+        }
+        .short-url-row a:hover { text-decoration: underline; }
+        .copy-btn {
+            background: var(--success);
+            padding: 0.5rem 0.9rem;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+        .copy-btn:hover { background: #059669; }
+        .meta {
+            margin-top: 0.6rem;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+        .footer-links {
+            margin-top: 1.4rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .footer-links a { color: #93c5fd; text-decoration: none; }
+        .footer-links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<main class="card">
+    <h1>URL Shortener</h1>
+    <p class="subtitle">Shorten any HTTP or HTTPS link with an optional custom alias and expiration.</p>
+
+    <form id="shorten-form">
+        <label for="url">Destination URL</label>
+        <input id="url" name="url" type="url" required placeholder="https://example.com/very/long/path">
+
+        <div class="row">
+            <div>
+                <label for="customAlias">Custom Alias (optional)</label>
+                <input id="customAlias" name="customAlias" type="text" placeholder="my-link (3-30 chars)" pattern="[A-Za-z0-9_-]{3,30}">
+            </div>
+            <div>
+                <label for="expiresAt">Expires At (optional)</label>
+                <input id="expiresAt" name="expiresAt" type="datetime-local">
+            </div>
+        </div>
+
+        <button id="submit-btn" class="submit-btn" type="submit">Shorten URL</button>
+    </form>
+
+    <div id="result" class="result" role="status" aria-live="polite">
+        <div style="font-size: 0.85rem; font-weight: 600; color: #a7f3d0;">Shortened URL ready</div>
+        <div class="short-url-row">
+            <a id="short-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+            <button id="copy-btn" class="copy-btn" type="button">Copy</button>
+        </div>
+        <div id="result-meta" class="meta"></div>
+    </div>
+
+    <div id="error-box" class="error-box" role="alert"></div>
+
+    <div class="footer-links">
+        <span>REST API: <code>POST /api/urls</code></span>
+        <a href="/swagger-ui.html">Swagger UI &rarr;</a>
+    </div>
+</main>
+
+<script>
+    const form = document.getElementById('shorten-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const resultBox = document.getElementById('result');
+    const errorBox = document.getElementById('error-box');
+    const shortLink = document.getElementById('short-link');
+    const resultMeta = document.getElementById('result-meta');
+    const copyBtn = document.getElementById('copy-btn');
+
+    let latestShortUrl = '';
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        errorBox.style.display = 'none';
+        resultBox.style.display = 'none';
+        submitBtn.disabled = true;
+
+        const payload = {
+            url: document.getElementById('url').value.trim()
+        };
+
+        const alias = document.getElementById('customAlias').value.trim();
+        if (alias) {
+            payload.customAlias = alias;
+        }
+
+        const expiresInput = document.getElementById('expiresAt').value;
+        if (expiresInput) {
+            payload.expiresAt = new Date(expiresInput).toISOString();
+        }
+
+        try {
+            const response = await fetch('/api/urls', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || ('Request failed with status ' + response.status));
+            }
+
+            latestShortUrl = data.shortUrl;
+            shortLink.href = data.shortUrl;
+            shortLink.textContent = data.shortUrl;
+            resultMeta.textContent = data.expiresAt
+                ? 'Code: ' + data.shortCode + ' | Expires: ' + new Date(data.expiresAt).toLocaleString()
+                : 'Code: ' + data.shortCode + ' | No expiration';
+            copyBtn.textContent = 'Copy';
+            resultBox.style.display = 'block';
+        } catch (err) {
+            errorBox.textContent = err.message;
+            errorBox.style.display = 'block';
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+        if (!latestShortUrl) return;
+        try {
+            await navigator.clipboard.writeText(latestShortUrl);
+            copyBtn.textContent = 'Copied!';
+        } catch {
+            const temp = document.createElement('input');
+            temp.value = latestShortUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            copyBtn.textContent = 'Copied!';
+        }
+        setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1800);
+    });
+</script>
+</body>
+</html>
